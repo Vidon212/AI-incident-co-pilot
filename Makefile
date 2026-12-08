@@ -7,8 +7,9 @@ K8S_DIR ?= deploy/k8s
 KUBE_CONTEXT ?=
 EVENTS_STATE ?= /tmp/incident-copilot-session11.sqlite3
 CONTROLLER_STATE ?= /tmp/incident-copilot-session16.sqlite3
+SAFETY_STATE ?= /tmp/incident-copilot-session17.sqlite3
 
-.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render docker-build docker-run docker-verify k8s-render k8s-deploy
+.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render safety-stop safety-resume docker-build docker-run docker-verify k8s-render k8s-deploy
 
 help:
 	@echo "install        Create a virtual environment and install requirements.txt"
@@ -35,6 +36,8 @@ help:
 	@echo "controller     Replay durable reliability-controller reconciliation"
 	@echo "controller-rollback Replay independent rollback review and verification"
 	@echo "controller-render Render reference CRDs and status-only RBAC offline"
+	@echo "safety-stop    Replay an outage and durably hold pending change work"
+	@echo "safety-resume  Independently resume; old change work stays fenced"
 	@echo "docker-build   Build IMAGE (default: ai-incident-copilot:local)"
 	@echo "docker-run     Run triage in the container"
 	@echo "docker-verify  Run verification in the container"
@@ -114,6 +117,12 @@ controller-rollback:
 
 controller-render:
 	kubectl kustomize deploy/reliability
+
+safety-stop:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.controller_cli --platform examples/controller/platform.json --review-context examples/autonomy/hpa-context.json --capability-platform examples/rollout/capability-platform.json --replay examples/rollout/replay.json --scenario examples/automation-safety/interrupted-scenario.json --safety-controls examples/automation-safety/stop-controls.json --state "$(SAFETY_STATE)"
+
+safety-resume:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.controller_cli --platform examples/controller/platform.json --review-context examples/autonomy/hpa-context.json --capability-platform examples/rollout/capability-platform.json --replay examples/rollout/replay.json --scenario examples/automation-safety/interrupted-scenario.json --safety-controls examples/automation-safety/resume-controls.json --state "$(SAFETY_STATE)"
 
 docker-build:
 	docker build -t $(IMAGE) .

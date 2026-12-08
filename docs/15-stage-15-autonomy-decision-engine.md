@@ -176,4 +176,4 @@ permission to restore an unsafe state. Stage 16 adds the Kubernetes-shaped recon
 remains separate work.
 
 Continue with [Stage 16: Kubernetes reliability controller](16-stage-16-kubernetes-reliability-controller.md)
-or [local and Kubernetes deployment](17-local-and-kubernetes.md).
+or [local and Kubernetes deployment](18-local-and-kubernetes.md).

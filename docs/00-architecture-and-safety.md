@@ -239,3 +239,12 @@ independent safety/approval receipt and then verification. The reference RBAC ca
 write investigation/proposal status only. Kubernetes watch/status CAS, admission,
 authentication, work dispatch, runtime preconditions, execution, revocation, and
 distributed durable-state coordination remain integrations.
+
+Stage 17 adds a durable stop latch with independent recovery review. Reported
+dependency failures and operator stops pause new forward/reversal work. Safety
+epochs invalidate earlier authorizations and queued work, while in-flight target
+ownership and independent recovery receipts remain intact. The historical outbox
+is not a dispatch queue; change-work selection filters current phase, epoch, and
+expiry. Live dependency probes, heartbeat watchdogs, authenticated worker fencing,
+independent monitoring/paging, and resolution of uncertain external effects remain
+integrations. Clearing a stop cannot establish that a prior operation did not run.

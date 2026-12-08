@@ -187,6 +187,7 @@ if the reliability automation is unavailable.
 The tests cover forward/rollback lifecycles, persistent replay, duplicate receipts,
 revision conflicts, actor separation, immutable specs, target UID substitution,
 policy vetoes, deadlines, partial convergence, unexpected signals, and conflicting
-proposals. Session 17's broader automation-failure invariants remain future work.
+proposals. [Stage 17](17-stage-17-automation-failure-safety.md) adds durable
+automation stops, independent recovery review, and broader fault-injection tests.
 
-Continue with [local and Kubernetes deployment](17-local-and-kubernetes.md).
+Continue with [local and Kubernetes deployment](18-local-and-kubernetes.md).

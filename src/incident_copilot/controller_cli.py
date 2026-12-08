@@ -18,6 +18,8 @@ def main():
     for name in ("platform", "scenario", "review-context", "capability-platform", "replay",
                  "state"):
         parser.add_argument(f"--{name}", required=True)
+    parser.add_argument("--safety-controls",
+                        help="Apply independent stop/recovery receipts after replay")
     args = parser.parse_args()
     store = None
     try:
@@ -37,8 +39,16 @@ def main():
             if frame.get("event") == "review" and frame.get("payload") == {}:
                 frame["payload"] = sources
             receipts.append(store.reconcile(frame))
+        controls = load_json(args.safety_controls) if args.safety_controls else []
+        if not isinstance(controls, list):
+            raise ValidationError("safety controls must be a list")
+        safety_receipts = [store.safety.apply(control) for control in controls]
+        at = controls[-1]["at"] if controls else (
+            scenario["frames"][-1]["at"] if scenario["frames"] else None)
         result = {"receipts": receipts, "resources": store.resources(),
-                  "pending_work": store.pending_work(), "execution_authorized": False}
+                  "pending_work": store.pending_work(), "execution_authorized": False,
+                  "safety": store.safety.state(), "safety_receipts": safety_receipts,
+                  "change_work": store.change_work(at) if at else []}
     except (OSError, ValueError, ValidationError, sqlite3.Error) as error:
         print(f"Reconciliation rejected: {error}", file=sys.stderr)
         return 2
