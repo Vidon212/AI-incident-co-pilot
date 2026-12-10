@@ -6,6 +6,7 @@ import json
 import sqlite3
 
 from .autonomy import review_autonomy
+from .automation_safety import AutomationSafety
 from .controller_contracts import validate_platform, validate_resource
 from .events import timestamp
 from .models import ValidationError
@@ -47,6 +48,7 @@ class ReliabilityController:
                 raise ValidationError("durable platform binding differs")
             if not row:
                 self.db.execute("INSERT INTO metadata VALUES (?)", (fingerprint(platform),))
+        self.safety = AutomationSafety(self.db, self.platform["principals"])
 
     def close(self):
         """Close persistence without dispatching any work."""
@@ -98,11 +100,43 @@ class ReliabilityController:
                 raise ValidationError("kind/name is already bound to another API UID") from error
         return self.resource(metadata["uid"])
 
+    def change_work(self, now):
+        """List current unexpired change requests for external review, never authorization.
+
+        pending_work is an audit history. Workers must use current safety, lifecycle,
+        and authorization checks rather than dispatching that history blindly.
+        """
+        timestamp(now)
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            safety = self.safety.state()
+            if (safety["paused"] or (safety["lastObservedAt"]
+                                    and timestamp(now) < timestamp(safety["lastObservedAt"]))):
+                return []
+            result = []
+            for work in self.pending_work():
+                if work["kind"] not in {"request_git_workflow", "request_reviewed_git_revert"}:
+                    continue
+                resource = self.resource(work["resourceUid"])
+                status = resource["status"]
+                rollback = work["kind"] == "request_reviewed_git_revert"
+                phase, key = (("RollingBack", "rollbackOperationId") if rollback else
+                              ("Executing", "operationId"))
+                if (status["phase"] == phase and status.get(key) == work["id"]
+                        and work.get("safetyEpoch", 0) == safety["epoch"]
+                        and (timestamp(now) - timestamp(resource["metadata"][
+                            "creationTimestamp"])).total_seconds() <= 3600
+                        and timestamp(status["lastTransitionTime"]) <= timestamp(now)
+                        < timestamp(work["payload"]["authorizationExpiresAt"])):
+                    result.append(work)
+            return result
+
     def _emit(self, resource, kind, payload):
         work_id = fingerprint({"uid": resource["metadata"]["uid"],
                                "spec": resource["spec"], "kind": kind})
         work = {"id": work_id, "kind": kind, "resourceUid": resource["metadata"]["uid"],
                 "specSha256": resource["status"]["specSha256"], "payload": payload,
+                "safetyEpoch": self.safety.state()["epoch"],
                 "executionAuthorized": False}
         self.db.execute("INSERT OR IGNORE INTO outbox VALUES (?, ?)", (work_id, json.dumps(work)))
         return work_id
@@ -161,6 +195,11 @@ class ReliabilityController:
             self._phase(resource, "Escalated", "LifecycleDeadlineExceeded", frame["at"])
             self._emit(resource, "notify_human", {"reason": "lifecycle_timeout"})
             return
+        if (resource["kind"] == "RemediationProposal"
+                and (frame["event"] in {"review", "rollback_review"}
+                     or (frame["event"] == "tick"
+                         and resource["status"]["phase"] == "Authorized"))):
+            self.safety.require_active(frame["at"])
         if resource["kind"] == "Investigation":
             self._investigation(resource, frame)
         else:
@@ -282,6 +321,7 @@ class ReliabilityController:
             status["authorizationExpiresAt"] = min(
                 timestamp(expiry), timestamp(context["evaluated_at"]) + timedelta(seconds=300),
                 timestamp(context["observed_at"]) + timedelta(seconds=300)).isoformat()
+            status["authorizationSafetyEpoch"] = self.safety.state()["epoch"]
             self._phase(resource, "Authorized", "IndependentEligibilityAndPolicyPass", now)
 
     def _tick(self, resource, payload, now):
@@ -293,7 +333,8 @@ class ReliabilityController:
             object_fields(payload, {"targetUid", "gitDesired", "liveValue", "observedAt"},
                           "fresh state")
             self._fresh_target(resource, payload, now)
-            if timestamp(now) >= timestamp(status["authorizationExpiresAt"]):
+            if (timestamp(now) >= timestamp(status["authorizationExpiresAt"])
+                    or status.get("authorizationSafetyEpoch", 0) != self.safety.state()["epoch"]):
                 self._phase(resource, "AwaitingApproval", "AuthorizationExpiredBeforeDispatch", now)
                 return
             desired = spec["proposal"]["desired_state"]["hpa.maxReplicas"]

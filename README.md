@@ -29,6 +29,7 @@ approval, and production changes remain external integrations.
 - Screens change capacity, controller limits, transition risk, and potential failure propagation.
 - Reviews six autonomy levels using action risk, scoped approvals, and predeclared verification.
 - Reconciles Kubernetes-shaped reliability resources with durable status and deduplicated GitOps work.
+- Pauses automation durably on reported failures and fences earlier change requests after recovery.
 
 ## Quick start
 
@@ -66,6 +67,8 @@ make autonomy PYTHON=.venv/bin/python
 make autonomy-database PYTHON=.venv/bin/python
 make controller PYTHON=.venv/bin/python
 make controller-rollback PYTHON=.venv/bin/python
+make safety-stop PYTHON=.venv/bin/python
+make safety-resume PYTHON=.venv/bin/python
 ```
 
 `requirements.txt` installs the local package; runtime code uses only the Python
@@ -115,6 +118,10 @@ receipts. Its SQLite status and outbox survive reruns. The rollback example reac
 CRD/RBAC reference manifests; the CLI is a local reconciliation core, not a live
 Kubernetes operator.
 
+The safety replay stops automation on a reported model outage, then requires a
+separate recovery review. Earlier queued change work stays fenced after resume;
+uncertain in-flight work retains its target lock for independent resolution.
+
 ## Documentation
 
 | Guide | Details |
@@ -136,7 +143,8 @@ Kubernetes operator.
 | [Stage 14: change-impact simulator](docs/14-stage-14-change-impact-simulator.md) | Capacity models, controller awareness, transition risk, deterministic scoring, and outcome feedback |
 | [Stage 15: autonomy decision engine](docs/15-stage-15-autonomy-decision-engine.md) | Six-level eligibility, urgency, risk vetoes, scoped approvals, and verification transactions |
 | [Stage 16: Kubernetes reliability controller](docs/16-stage-16-kubernetes-reliability-controller.md) | CRDs, durable reconciliation, role-bound receipts, stable work IDs, and recovery states |
-| [Local and Kubernetes deployment](docs/17-local-and-kubernetes.md) | Custom inputs, kind, registry images, Jobs, logs, and reruns |
+| [Stage 17: automation-failure safety](docs/17-stage-17-automation-failure-safety.md) | Durable stops, independent recovery, fenced work, and fault-injection tests |
+| [Local and Kubernetes deployment](docs/18-local-and-kubernetes.md) | Custom inputs, kind, registry images, Jobs, logs, and reruns |
 
 Kubernetes runs the CLI as a batch Job using [`deploy/k8s`](deploy/k8s).
 Follow the deployment guide to load or publish the image and select your cluster.
