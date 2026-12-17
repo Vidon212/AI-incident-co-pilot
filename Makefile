@@ -8,8 +8,9 @@ KUBE_CONTEXT ?=
 EVENTS_STATE ?= /tmp/incident-copilot-session11.sqlite3
 CONTROLLER_STATE ?= /tmp/incident-copilot-session16.sqlite3
 SAFETY_STATE ?= /tmp/incident-copilot-session17.sqlite3
+WATCHDOG_STATE ?= /tmp/incident-copilot-session18.sqlite3
 
-.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render safety-stop safety-resume docker-build docker-run docker-verify k8s-render k8s-deploy
+.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render safety-stop safety-resume watchdog-timeout watchdog-recovery docker-build docker-run docker-verify k8s-render k8s-deploy
 
 help:
 	@echo "install        Create a virtual environment and install requirements.txt"
@@ -38,6 +39,8 @@ help:
 	@echo "controller-render Render reference CRDs and status-only RBAC offline"
 	@echo "safety-stop    Replay an outage and durably hold pending change work"
 	@echo "safety-resume  Independently resume; old change work stays fenced"
+	@echo "watchdog-timeout Detect missing health heartbeats and durably pause automation"
+	@echo "watchdog-recovery Replay restored health and independent recovery review"
 	@echo "docker-build   Build IMAGE (default: ai-incident-copilot:local)"
 	@echo "docker-run     Run triage in the container"
 	@echo "docker-verify  Run verification in the container"
@@ -123,6 +126,12 @@ safety-stop:
 
 safety-resume:
 	PYTHONPATH=src $(PYTHON) -m incident_copilot.controller_cli --platform examples/controller/platform.json --review-context examples/autonomy/hpa-context.json --capability-platform examples/rollout/capability-platform.json --replay examples/rollout/replay.json --scenario examples/automation-safety/interrupted-scenario.json --safety-controls examples/automation-safety/resume-controls.json --state "$(SAFETY_STATE)"
+
+watchdog-timeout:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.watchdog_cli --platform examples/controller/platform.json --scenario examples/watchdog/timeout-scenario.json --state "$(WATCHDOG_STATE)"
+
+watchdog-recovery:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.watchdog_cli --platform examples/controller/platform.json --scenario examples/watchdog/recovery-scenario.json --state "$(WATCHDOG_STATE)"
 
 docker-build:
 	docker build -t $(IMAGE) .

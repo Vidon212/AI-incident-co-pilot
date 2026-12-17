@@ -34,8 +34,8 @@ def main():
         for resource in scenario["resources"]:
             store.register(resource)
         receipts = []
-        for raw in scenario["frames"]:
-            frame = deepcopy(raw)
+        for frame in scenario["frames"]:
+            frame = deepcopy(frame)
             if frame.get("event") == "review" and frame.get("payload") == {}:
                 frame["payload"] = sources
             receipts.append(store.reconcile(frame))
@@ -45,10 +45,11 @@ def main():
         safety_receipts = [store.safety.apply(control) for control in controls]
         at = controls[-1]["at"] if controls else (
             scenario["frames"][-1]["at"] if scenario["frames"] else None)
+        change_work = store.change_work(at) if at else []
         result = {"receipts": receipts, "resources": store.resources(),
                   "pending_work": store.pending_work(), "execution_authorized": False,
                   "safety": store.safety.state(), "safety_receipts": safety_receipts,
-                  "change_work": store.change_work(at) if at else []}
+                  "change_work": change_work}
     except (OSError, ValueError, ValidationError, sqlite3.Error) as error:
         print(f"Reconciliation rejected: {error}", file=sys.stderr)
         return 2

@@ -105,6 +105,10 @@ and keep monitoring/paging available without the model or controller. The health
 booleans and principal strings are synthetic attestations, not live probes or
 authentication. No production failover or availability guarantee is implemented.
 
+[Stage 18](18-stage-18-health-watchdog.md) adds an opt-in durable heartbeat
+deadline. It detects missing reports at trusted ticks and change boundaries;
+the explicit-stop mode described above remains the default without configuration.
+
 The fault tests drive the real controller and SQLite store. They cover every
 dependency failure, manual stops, restart persistence, healthy observations that
 cannot reset the latch, independent recovery, stale/future inputs, role spoofing,
@@ -112,4 +116,4 @@ revision conflicts, duplicate delivery, fenced queued work, in-flight verificati
 and blocked reversals with preserved target ownership. The complete earlier-stage
 test suite also runs to check lifecycle compatibility.
 
-Continue with [local and Kubernetes deployment](18-local-and-kubernetes.md).
+Continue with [local and Kubernetes deployment](19-local-and-kubernetes.md).

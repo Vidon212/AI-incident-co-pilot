@@ -3,6 +3,7 @@
 import json
 
 from .events import timestamp
+from .health_watchdog import HealthWatchdog
 from .models import ValidationError
 from .remediation import identifier, object_fields
 from .rollout import fingerprint
@@ -21,7 +22,7 @@ def validate_control(frame, principals):
     object_fields(frame, {"id", "expectedRevision", "principal", "at", "action",
                           "observedAt", "checks", "operatorStop"}, "safety frame")
     identifier(frame["id"], "safety receipt ID")
-    if frame["action"] not in {"observe", "resume"}:
+    if frame["action"] not in ("observe", "resume"):
         raise ValidationError("unsupported safety action")
     role = "reviewer" if frame["action"] == "resume" else "controller"
     if frame["principal"] != principals[role]:
@@ -56,6 +57,7 @@ class AutomationSafety:
         db.execute("INSERT OR IGNORE INTO safety_state VALUES (1, ?)", (json.dumps({
             "paused": False, "revision": 0, "epoch": 0,
             "lastObservedAt": None, "reasons": []}),))
+        self.watchdog = HealthWatchdog(db, self)
 
     def state(self):
         """Return durable latch state; active alone never grants execution authority."""
@@ -68,10 +70,15 @@ class AutomationSafety:
             raise SafetyPaused("automation paused; independent recovery review required")
         if state["lastObservedAt"] and timestamp(now) < timestamp(state["lastObservedAt"]):
             raise ValidationError("change request precedes latest safety control")
+        if self.watchdog.reason(now):
+            raise SafetyPaused("automation requires a fresh watchdog heartbeat")
 
     def apply(self, frame):
         """Observe failures or explicitly resume with a fresh, all-healthy reviewer receipt."""
         reasons = validate_control(frame, self.principals)
+        # A late healthy message must not conceal an unobserved silence interval.
+        # Duplicate receipts retain their original semantics and do not renew health.
+        self.watchdog.before_receipt("safety_receipts", frame["id"], frame["at"])
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             prior = self.db.execute("SELECT hash, body FROM safety_receipts WHERE id=?",
@@ -86,6 +93,13 @@ class AutomationSafety:
             if (state["lastObservedAt"]
                     and timestamp(frame["at"]) < timestamp(state["lastObservedAt"])):
                 raise ValidationError("safety clock moved backwards")
+            watchdog = self.watchdog.state()
+            if watchdog:
+                observed = timestamp(frame["observedAt"])
+                if (observed < timestamp(watchdog["config"]["at"])
+                        or (timestamp(frame["at"]) - observed).total_seconds()
+                        > watchdog["config"]["maxHeartbeatAgeSeconds"]):
+                    reasons.append("HealthSnapshotNotFresh")
             if frame["action"] == "resume":
                 if reasons:
                     raise ValidationError("recovery requires fresh healthy dependencies, no stop")
@@ -93,6 +107,8 @@ class AutomationSafety:
             elif reasons:
                 state.update(paused=True, epoch=state["epoch"] + 1,
                              reasons=sorted(set(state["reasons"] + reasons)))
+            if not reasons:
+                state["lastHealthyObservedAt"] = frame["observedAt"]
             state.update(revision=frame["expectedRevision"] + 1, lastObservedAt=frame["at"])
             self.db.execute("UPDATE safety_state SET body=? WHERE id=1", (json.dumps(state),))
             receipt = {**state, "id": frame["id"], "duplicate": False}

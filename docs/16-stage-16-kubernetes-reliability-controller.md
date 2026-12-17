@@ -190,4 +190,4 @@ policy vetoes, deadlines, partial convergence, unexpected signals, and conflicti
 proposals. [Stage 17](17-stage-17-automation-failure-safety.md) adds durable
 automation stops, independent recovery review, and broader fault-injection tests.
 
-Continue with [local and Kubernetes deployment](18-local-and-kubernetes.md).
+Continue with [local and Kubernetes deployment](19-local-and-kubernetes.md).

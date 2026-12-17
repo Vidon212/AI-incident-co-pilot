@@ -107,12 +107,14 @@ class ReliabilityController:
         and authorization checks rather than dispatching that history blindly.
         """
         timestamp(now)
+        self.safety.watchdog.poll(now)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             safety = self.safety.state()
             if (safety["paused"] or (safety["lastObservedAt"]
                                     and timestamp(now) < timestamp(safety["lastObservedAt"]))):
                 return []
+            self.safety.require_active(now)
             result = []
             for work in self.pending_work():
                 if work["kind"] not in {"request_git_workflow", "request_reviewed_git_revert"}:
@@ -161,6 +163,7 @@ class ReliabilityController:
         revision = frame["expectedRevision"]
         if not isinstance(revision, int) or isinstance(revision, bool) or revision < 0:
             raise ValidationError("expectedRevision must be a nonnegative integer")
+        self.safety.watchdog.before_receipt("receipts", frame["id"], frame["at"])
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             prior = self.db.execute("SELECT hash, body FROM receipts WHERE id=?",

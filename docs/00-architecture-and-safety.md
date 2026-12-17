@@ -248,3 +248,11 @@ is not a dispatch queue; change-work selection filters current phase, epoch, and
 expiry. Live dependency probes, heartbeat watchdogs, authenticated worker fencing,
 independent monitoring/paging, and resolution of uncertain external effects remain
 integrations. Clearing a stop cannot establish that a prior operation did not run.
+
+Stage 18 adds an independently configured, immutable heartbeat deadline. Missing
+health reports trip the durable Stage 17 latch at scheduler ticks and controller,
+health-control, and change-selection boundaries. Detection commits before rejected
+operations so their rollback cannot erase the stop. Observed health time, safety
+epochs, and a durable receive-clock watermark prevent replay from renewing health
+or releasing earlier queued work. Independent recovery receipts remain necessary.
+Live probing, scheduling, trusted clocks, and worker fencing remain integrations.

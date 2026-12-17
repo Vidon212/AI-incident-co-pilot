@@ -1,0 +1,103 @@
+{
+  "config": {
+    "id": "health-watchdog-1",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T12:00:00Z",
+    "expectedRevision": 0,
+    "maxHeartbeatAgeSeconds": 60
+  },
+  "events": [
+    {
+      "kind": "control",
+      "payload": {
+        "id": "initial-health-review",
+        "expectedRevision": 1,
+        "principal": "reviewer-principal",
+        "at": "2026-11-02T12:00:01Z",
+        "action": "resume",
+        "observedAt": "2026-11-02T12:00:01Z",
+        "checks": {
+          "failureBudgetAvailable": true,
+          "gitopsAvailable": true,
+          "independentMonitoring": true,
+          "independentPaging": true,
+          "modelAvailable": true,
+          "policyAvailable": true,
+          "telemetryFresh": true
+        },
+        "operatorStop": false
+      }
+    },
+    {
+      "kind": "control",
+      "payload": {
+        "id": "healthy-heartbeat",
+        "expectedRevision": 2,
+        "principal": "controller-principal",
+        "at": "2026-11-02T12:00:20Z",
+        "action": "observe",
+        "observedAt": "2026-11-02T12:00:20Z",
+        "checks": {
+          "failureBudgetAvailable": true,
+          "gitopsAvailable": true,
+          "independentMonitoring": true,
+          "independentPaging": true,
+          "modelAvailable": true,
+          "policyAvailable": true,
+          "telemetryFresh": true
+        },
+        "operatorStop": false
+      }
+    },
+    {
+      "kind": "tick",
+      "payload": {
+        "id": "silence-timeout",
+        "principal": "controller-principal",
+        "at": "2026-11-02T12:01:21Z"
+      }
+    },
+    {
+      "kind": "control",
+      "payload": {
+        "id": "health-restored",
+        "expectedRevision": 4,
+        "principal": "controller-principal",
+        "at": "2026-11-02T12:01:22Z",
+        "action": "observe",
+        "observedAt": "2026-11-02T12:01:22Z",
+        "checks": {
+          "failureBudgetAvailable": true,
+          "gitopsAvailable": true,
+          "independentMonitoring": true,
+          "independentPaging": true,
+          "modelAvailable": true,
+          "policyAvailable": true,
+          "telemetryFresh": true
+        },
+        "operatorStop": false
+      }
+    },
+    {
+      "kind": "control",
+      "payload": {
+        "id": "independent-recovery",
+        "expectedRevision": 5,
+        "principal": "reviewer-principal",
+        "at": "2026-11-02T12:01:23Z",
+        "action": "resume",
+        "observedAt": "2026-11-02T12:01:23Z",
+        "checks": {
+          "failureBudgetAvailable": true,
+          "gitopsAvailable": true,
+          "independentMonitoring": true,
+          "independentPaging": true,
+          "modelAvailable": true,
+          "policyAvailable": true,
+          "telemetryFresh": true
+        },
+        "operatorStop": false
+      }
+    }
+  ]
+}
