@@ -74,6 +74,11 @@ jobs:
             --review-context examples/autonomy/hpa-context.json \
             --capability-platform examples/rollout/capability-platform.json \
             --replay examples/rollout/replay.json --state :memory: > /tmp/controller.json
+          docker run --rm --read-only --network none --cap-drop ALL \
+            --security-opt no-new-privileges ai-incident-copilot:local \
+            incident_copilot.watchdog_cli --platform examples/controller/platform.json \
+            --scenario examples/watchdog/timeout-scenario.json \
+            --state :memory: > /tmp/watchdog.json
           if docker run --rm --read-only --network none --cap-drop ALL \
             --security-opt no-new-privileges ai-incident-copilot:local \
             incident_copilot.impact_cli --change examples/impact/node-pool-change.json \
@@ -124,4 +129,8 @@ jobs:
           assert any(item['status']['phase'] == 'Succeeded' for item in controller['resources'])
           assert sum(item['kind'] == 'request_git_workflow' for item in controller['pending_work']) == 1
           assert all(not item['executionAuthorized'] for item in controller['pending_work'])
+          watchdog = json.loads(Path('/tmp/watchdog.json').read_text())
+          assert watchdog['safety']['paused']
+          assert 'WatchdogHeartbeatExpired' in watchdog['safety']['reasons']
+          assert not watchdog['execution_authorized']
           PY
