@@ -82,7 +82,8 @@ class HealthWatchdog:
     def before_receipt(self, table, receipt_id, now):
         """Serialize duplicate detection with expiry; replay never renews or rewinds health."""
         query = {"receipts": "SELECT 1 FROM receipts WHERE id=?",
-                 "safety_receipts": "SELECT 1 FROM safety_receipts WHERE id=?"}[table]
+                 "safety_receipts": "SELECT 1 FROM safety_receipts WHERE id=?",
+                 "delivery_receipts": "SELECT 1 FROM delivery_receipts WHERE id=?"}[table]
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             if not self.db.execute(query, (receipt_id,)).fetchone():

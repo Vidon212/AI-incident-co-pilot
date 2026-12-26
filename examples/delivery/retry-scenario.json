@@ -1,0 +1,81 @@
+{
+  "watchdogConfig": {
+    "id": "delivery-watchdog",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:20Z",
+    "expectedRevision": 0,
+    "maxHeartbeatAgeSeconds": 60
+  },
+  "initialHealth": {
+    "id": "delivery-initial-health",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:21Z",
+    "observedAt": "2026-11-02T11:59:21Z",
+    "expectedRevision": 1,
+    "action": "resume",
+    "operatorStop": false,
+    "checks": {
+      "failureBudgetAvailable": true,
+      "gitopsAvailable": true,
+      "independentMonitoring": true,
+      "independentPaging": true,
+      "modelAvailable": true,
+      "policyAvailable": true,
+      "telemetryFresh": true
+    }
+  },
+  "deliveryPolicy": {
+    "id": "bounded-change-handoffs",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:22Z",
+    "maxAttempts": 2,
+    "leaseSeconds": 5,
+    "retryDelaySeconds": 2
+  },
+  "events": [
+    {
+      "id": "claim-attempt-1",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:11Z",
+      "event": "claim",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-a"
+      }
+    },
+    {
+      "id": "never-started-1",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:12Z",
+      "event": "report",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-a",
+        "attempt": 1,
+        "outcome": "not_started"
+      }
+    },
+    {
+      "id": "claim-attempt-2",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:14Z",
+      "event": "claim",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-b"
+      }
+    },
+    {
+      "id": "handoff-accepted-2",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:15Z",
+      "event": "report",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-b",
+        "attempt": 2,
+        "outcome": "accepted"
+      }
+    }
+  ]
+}

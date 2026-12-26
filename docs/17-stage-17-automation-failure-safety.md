@@ -116,4 +116,4 @@ revision conflicts, duplicate delivery, fenced queued work, in-flight verificati
 and blocked reversals with preserved target ownership. The complete earlier-stage
 test suite also runs to check lifecycle compatibility.
 
-Continue with [local and Kubernetes deployment](19-local-and-kubernetes.md).
+Continue with [local and Kubernetes deployment](20-local-and-kubernetes.md).

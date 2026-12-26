@@ -79,6 +79,14 @@ jobs:
             incident_copilot.watchdog_cli --platform examples/controller/platform.json \
             --scenario examples/watchdog/timeout-scenario.json \
             --state :memory: > /tmp/watchdog.json
+          docker run --rm --read-only --network none --cap-drop ALL \
+            --security-opt no-new-privileges ai-incident-copilot:local \
+            incident_copilot.delivery_cli --platform examples/controller/platform.json \
+            --seed examples/automation-safety/interrupted-scenario.json \
+            --scenario examples/delivery/retry-scenario.json \
+            --review-context examples/autonomy/hpa-context.json \
+            --capability-platform examples/rollout/capability-platform.json \
+            --replay examples/rollout/replay.json --state :memory: > /tmp/delivery.json
           if docker run --rm --read-only --network none --cap-drop ALL \
             --security-opt no-new-privileges ai-incident-copilot:local \
             incident_copilot.impact_cli --change examples/impact/node-pool-change.json \
@@ -133,4 +141,9 @@ jobs:
           assert watchdog['safety']['paused']
           assert 'WatchdogHeartbeatExpired' in watchdog['safety']['reasons']
           assert not watchdog['execution_authorized']
+          delivery = json.loads(Path('/tmp/delivery.json').read_text())
+          assert delivery['deliveries'][0]['phase'] == 'Acknowledged'
+          assert delivery['deliveries'][0]['attempt'] == 2
+          assert not delivery['alerts']
+          assert not delivery['execution_authorized']
           PY

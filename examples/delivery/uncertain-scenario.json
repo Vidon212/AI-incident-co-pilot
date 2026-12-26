@@ -1,0 +1,65 @@
+{
+  "watchdogConfig": {
+    "id": "delivery-watchdog",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:20Z",
+    "expectedRevision": 0,
+    "maxHeartbeatAgeSeconds": 60
+  },
+  "initialHealth": {
+    "id": "delivery-initial-health",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:21Z",
+    "observedAt": "2026-11-02T11:59:21Z",
+    "expectedRevision": 1,
+    "action": "resume",
+    "operatorStop": false,
+    "checks": {
+      "failureBudgetAvailable": true,
+      "gitopsAvailable": true,
+      "independentMonitoring": true,
+      "independentPaging": true,
+      "modelAvailable": true,
+      "policyAvailable": true,
+      "telemetryFresh": true
+    }
+  },
+  "deliveryPolicy": {
+    "id": "bounded-change-handoffs",
+    "principal": "reviewer-principal",
+    "at": "2026-11-02T11:59:22Z",
+    "maxAttempts": 2,
+    "leaseSeconds": 5,
+    "retryDelaySeconds": 2
+  },
+  "events": [
+    {
+      "id": "claim-attempt-1",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:11Z",
+      "event": "claim",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-a"
+      }
+    },
+    {
+      "id": "lease-timeout-1",
+      "principal": "controller-principal",
+      "at": "2026-11-02T12:00:16Z",
+      "event": "tick",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {}
+    },
+    {
+      "id": "no-retry-after-timeout",
+      "principal": "gitops-principal",
+      "at": "2026-11-02T12:00:17Z",
+      "event": "claim",
+      "workId": "bcafb8efb8d22d4377ffc549ff32130875aa6947eb09c73325ff62972a179f51",
+      "payload": {
+        "holder": "worker-b"
+      }
+    }
+  ]
+}

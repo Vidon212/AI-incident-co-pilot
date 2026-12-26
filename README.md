@@ -31,6 +31,7 @@ approval, and production changes remain external integrations.
 - Reconciles Kubernetes-shaped reliability resources with durable status and deduplicated GitOps work.
 - Pauses automation durably on reported failures and fences earlier change requests after recovery.
 - Detects missing health heartbeats at scheduler, reconciliation, and change-work boundaries.
+- Records exclusive change handoffs, bounds confirmed non-start retries, and escalates uncertainty.
 
 ## Quick start
 
@@ -72,6 +73,8 @@ make safety-stop PYTHON=.venv/bin/python
 make safety-resume PYTHON=.venv/bin/python
 make watchdog-timeout PYTHON=.venv/bin/python
 make watchdog-recovery PYTHON=.venv/bin/python
+make delivery-retry PYTHON=.venv/bin/python
+make delivery-uncertain PYTHON=.venv/bin/python
 ```
 
 `requirements.txt` installs the local package; runtime code uses only the Python
@@ -129,6 +132,11 @@ The watchdog replay opts into a heartbeat deadline, pauses when reports stop,
 and requires independent recovery review. Configuration and timeout state survive
 restart; the local core relies on adapter ticks and current receive clocks.
 
+The delivery examples record an acknowledged handoff after a confirmed non-start
+retry, or escalate a lost acknowledgment without retrying. Delivery claims and
+receipts survive restart; acceptance still requires independent execution and
+recovery evidence before the controller can report success.
+
 ## Documentation
 
 | Guide | Details |
@@ -152,7 +160,8 @@ restart; the local core relies on adapter ticks and current receive clocks.
 | [Stage 16: Kubernetes reliability controller](docs/16-stage-16-kubernetes-reliability-controller.md) | CRDs, durable reconciliation, role-bound receipts, stable work IDs, and recovery states |
 | [Stage 17: automation-failure safety](docs/17-stage-17-automation-failure-safety.md) | Durable stops, independent recovery, fenced work, and fault-injection tests |
 | [Stage 18: health heartbeat watchdog](docs/18-stage-18-health-watchdog.md) | Missing-report deadlines, durable clocks, and independent recovery |
-| [Local and Kubernetes deployment](docs/19-local-and-kubernetes.md) | Custom inputs, kind, registry images, Jobs, logs, and reruns |
+| [Stage 19: bounded change delivery](docs/19-stage-19-change-delivery.md) | Exclusive handoffs, bounded non-start retries, and uncertainty escalation |
+| [Local and Kubernetes deployment](docs/20-local-and-kubernetes.md) | Custom inputs, kind, registry images, Jobs, logs, and reruns |
 
 Kubernetes runs the CLI as a batch Job using [`deploy/k8s`](deploy/k8s).
 Follow the deployment guide to load or publish the image and select your cluster.

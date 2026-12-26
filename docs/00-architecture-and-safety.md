@@ -256,3 +256,11 @@ operations so their rollback cannot erase the stop. Observed health time, safety
 epochs, and a durable receive-clock watermark prevent replay from renewing health
 or releasing earlier queued work. Independent recovery receipts remain necessary.
 Live probing, scheduling, trusted clocks, and worker fencing remain integrations.
+
+Stage 19 adds an optional delivery ledger for forward Git workflows and reviewed
+reverts. Local claims atomically recheck safety and eligibility; independent worker
+receipts bind the holder and attempt. Only a timely confirmed non-start permits
+bounded redelivery. Lease expiry and unknown outcomes create durable human review
+requests and preserve target ownership. Delivery acknowledgment cannot establish
+execution or SLO recovery. Authentication, transport, external idempotency, paging,
+and distributed side-effect fencing remain integrations.
