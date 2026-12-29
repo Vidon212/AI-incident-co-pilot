@@ -9,8 +9,9 @@ EVENTS_STATE ?= /tmp/incident-copilot-session11.sqlite3
 CONTROLLER_STATE ?= /tmp/incident-copilot-session16.sqlite3
 SAFETY_STATE ?= /tmp/incident-copilot-session17.sqlite3
 WATCHDOG_STATE ?= /tmp/incident-copilot-session18.sqlite3
+DELIVERY_STATE ?= /tmp/incident-copilot-session19.sqlite3
 
-.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render safety-stop safety-resume watchdog-timeout watchdog-recovery docker-build docker-run docker-verify k8s-render k8s-deploy
+.PHONY: help install test triage context remediation verify drift rag agent investigate evaluate rollout capability events risk graph graph-rag impact impact-feedback autonomy autonomy-database controller controller-rollback controller-render safety-stop safety-resume watchdog-timeout watchdog-recovery delivery-retry delivery-uncertain docker-build docker-run docker-verify k8s-render k8s-deploy
 
 help:
 	@echo "install        Create a virtual environment and install requirements.txt"
@@ -41,6 +42,8 @@ help:
 	@echo "safety-resume  Independently resume; old change work stays fenced"
 	@echo "watchdog-timeout Detect missing health heartbeats and durably pause automation"
 	@echo "watchdog-recovery Replay restored health and independent recovery review"
+	@echo "delivery-retry Replay a confirmed non-start, bounded retry, and handoff acknowledgment"
+	@echo "delivery-uncertain Escalate an expired handoff lease without retrying"
 	@echo "docker-build   Build IMAGE (default: ai-incident-copilot:local)"
 	@echo "docker-run     Run triage in the container"
 	@echo "docker-verify  Run verification in the container"
@@ -132,6 +135,12 @@ watchdog-timeout:
 
 watchdog-recovery:
 	PYTHONPATH=src $(PYTHON) -m incident_copilot.watchdog_cli --platform examples/controller/platform.json --scenario examples/watchdog/recovery-scenario.json --state "$(WATCHDOG_STATE)"
+
+delivery-retry:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.delivery_cli --platform examples/controller/platform.json --seed examples/automation-safety/interrupted-scenario.json --scenario examples/delivery/retry-scenario.json --review-context examples/autonomy/hpa-context.json --capability-platform examples/rollout/capability-platform.json --replay examples/rollout/replay.json --state "$(DELIVERY_STATE)"
+
+delivery-uncertain:
+	PYTHONPATH=src $(PYTHON) -m incident_copilot.delivery_cli --platform examples/controller/platform.json --seed examples/automation-safety/interrupted-scenario.json --scenario examples/delivery/uncertain-scenario.json --review-context examples/autonomy/hpa-context.json --capability-platform examples/rollout/capability-platform.json --replay examples/rollout/replay.json --state :memory:
 
 docker-build:
 	docker build -t $(IMAGE) .

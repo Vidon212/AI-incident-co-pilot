@@ -7,6 +7,7 @@ import sqlite3
 
 from .autonomy import review_autonomy
 from .automation_safety import AutomationSafety
+from .change_delivery import ChangeDelivery
 from .controller_contracts import validate_platform, validate_resource
 from .events import timestamp
 from .models import ValidationError
@@ -49,6 +50,7 @@ class ReliabilityController:
             if not row:
                 self.db.execute("INSERT INTO metadata VALUES (?)", (fingerprint(platform),))
         self.safety = AutomationSafety(self.db, self.platform["principals"])
+        self.delivery = ChangeDelivery(self, self._change_work)
 
     def close(self):
         """Close persistence without dispatching any work."""
@@ -110,28 +112,32 @@ class ReliabilityController:
         self.safety.watchdog.poll(now)
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            safety = self.safety.state()
-            if (safety["paused"] or (safety["lastObservedAt"]
-                                    and timestamp(now) < timestamp(safety["lastObservedAt"]))):
-                return []
-            self.safety.require_active(now)
-            result = []
-            for work in self.pending_work():
-                if work["kind"] not in {"request_git_workflow", "request_reviewed_git_revert"}:
-                    continue
-                resource = self.resource(work["resourceUid"])
-                status = resource["status"]
-                rollback = work["kind"] == "request_reviewed_git_revert"
-                phase, key = (("RollingBack", "rollbackOperationId") if rollback else
-                              ("Executing", "operationId"))
-                if (status["phase"] == phase and status.get(key) == work["id"]
-                        and work.get("safetyEpoch", 0) == safety["epoch"]
-                        and (timestamp(now) - timestamp(resource["metadata"][
-                            "creationTimestamp"])).total_seconds() <= 3600
-                        and timestamp(status["lastTransitionTime"]) <= timestamp(now)
-                        < timestamp(work["payload"]["authorizationExpiresAt"])):
-                    result.append(work)
-            return result
+            return self._change_work(now)
+
+    def _change_work(self, now):
+        """Select within the caller's transaction, including an atomic delivery claim."""
+        safety = self.safety.state()
+        if (safety["paused"] or (safety["lastObservedAt"]
+                                and timestamp(now) < timestamp(safety["lastObservedAt"]))):
+            return []
+        self.safety.require_active(now)
+        result = []
+        for work in self.pending_work():
+            if work["kind"] not in {"request_git_workflow", "request_reviewed_git_revert"}:
+                continue
+            resource = self.resource(work["resourceUid"])
+            status = resource["status"]
+            rollback = work["kind"] == "request_reviewed_git_revert"
+            phase, key = (("RollingBack", "rollbackOperationId") if rollback else
+                          ("Executing", "operationId"))
+            if (status["phase"] == phase and status.get(key) == work["id"]
+                    and work.get("safetyEpoch", 0) == safety["epoch"]
+                    and (timestamp(now) - timestamp(resource["metadata"][
+                        "creationTimestamp"])).total_seconds() <= 3600
+                    and timestamp(status["lastTransitionTime"]) <= timestamp(now)
+                    < timestamp(work["payload"]["authorizationExpiresAt"])):
+                result.append(work)
+        return result
 
     def _emit(self, resource, kind, payload):
         work_id = fingerprint({"uid": resource["metadata"]["uid"],

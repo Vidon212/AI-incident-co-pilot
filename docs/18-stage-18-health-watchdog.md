@@ -123,4 +123,8 @@ per-dependency leases, delivery acknowledgments, and distributed execution fenci
 remain external integrations. This stage does not claim production failover or
 continuous availability while the controller itself is down.
 
-Continue with [local and Kubernetes deployment](19-local-and-kubernetes.md).
+[Stage 19](19-stage-19-change-delivery.md) adds local change-handoff claims,
+acknowledgments, bounded non-start retries, and durable uncertainty escalation.
+External delivery transport and side-effect fencing remain integrations.
+
+Continue with [local and Kubernetes deployment](20-local-and-kubernetes.md).
